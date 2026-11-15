@@ -15,7 +15,53 @@
   header {
     padding: 1rem 1.5rem;
     border-bottom: 1px solid #2a2d35;
+    position: relative;
   }
+  #logo {
+    position: absolute;
+    top: .9rem;
+    right: 1.5rem;
+    height: 6.4rem;
+    width: auto;
+    max-width: 14rem;
+    object-fit: cover;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #zoom {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, .75);
+    align-items: center;
+    justify-content: center;
+  }
+  #zoom.on { display: flex; }
+  #zoomwrap { position: relative; }
+  #zoomimg {
+    display: block;
+    height: 80vh;
+    max-width: 92vw;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  #zoomclose {
+    position: absolute;
+    top: -13px;
+    right: -13px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #555;
+    background: #2a2d35;
+    color: #fff;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  #zoomclose:hover { background: #3d5afe; border-color: #3d5afe; }
   h1 { margin: 0; font-size: 1.1rem; font-weight: 600; }
   header p { margin: .3rem 0 0; font-size: .85rem; color: #9a9ca3; max-width: 60ch; }
   main {
@@ -167,7 +213,14 @@
     <h1>Avatars</h1>
     <p>Pick a 1:2 region of an image and print it as a 4 cm × 16 cm strip: two 4 cm × 8 cm avatars stacked with their bottoms meeting in the middle, the bottom one mirrored, so they align when the strip is folded in half.</p>
     <p>3d printable holder: <a href="public/miniholder.zip">here</a></p>
+    <img id="logo" src="public/example.jpg" alt="Example" title="Click to enlarge">
   </header>
+  <div id="zoom" class="no-print">
+    <div id="zoomwrap">
+      <img id="zoomimg" src="public/example.jpg" alt="Example">
+      <button id="zoomclose" aria-label="Close">✕</button>
+    </div>
+  </div>
   <main>
     <section class="panel no-print">
       <h2>1. Pick</h2>
@@ -382,6 +435,15 @@
   }
 
   printBtn.addEventListener('click', () => window.print());
+
+  const logo = document.getElementById('logo');
+  const zoom = document.getElementById('zoom');
+  const zoomClose = document.getElementById('zoomclose');
+  const closeZoom = () => zoom.classList.remove('on');
+  logo.addEventListener('click', () => zoom.classList.add('on'));
+  zoomClose.addEventListener('click', closeZoom);
+  zoom.addEventListener('click', e => { if (e.target === zoom) closeZoom(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
 </script>
 </body>
 </html>
