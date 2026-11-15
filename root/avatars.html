@@ -63,7 +63,7 @@
   }
   #zoomclose:hover { background: #3d5afe; border-color: #3d5afe; }
   h1 { margin: 0; font-size: 1.1rem; font-weight: 600; }
-  header p { margin: .3rem 0 0; font-size: .85rem; color: #9a9ca3; max-width: 60ch; }
+  header p { margin: .3rem 0 0; font-size: .85rem; color: #9a9ca3; max-width: 80%; }
   main {
     display: block;
     padding: 1.5rem;
@@ -211,7 +211,9 @@
 <body>
   <header class="no-print">
     <h1>Avatars</h1>
-    <p>Pick a 1:2 region of an image and print it as a 4 cm × 16 cm strip: two 4 cm × 8 cm avatars stacked with their bottoms meeting in the middle, the bottom one mirrored, so they align when the strip is folded in half.</p>
+    <p>Need inexpensive minis for your tabletop? We've got you.</p>
+    <p>Import images you've saved to your computer, crop them, and then 'apply' the cropped images. Seven will print per A4 or 8 1/2 by 11 page. Fold them at the middle, bend the holders open a little bit, and stuff the paper in the gap. Holders are sized for regular, boring 20lb copy paper. The avatars are split open on the top side so you can stuff papers in the middle to indicate whch are which or status markers.</p>
+    <p>Sized for 1 inch to five feet D&amp;D, but it's reasonably sized for Warhammer</p>
     <p>3d printable holder: <a href="public/miniholder.zip">here</a></p>
     <img id="logo" src="public/example.jpg" alt="Example" title="Click to enlarge">
   </header>
@@ -250,13 +252,13 @@
       <h2 class="no-print">2. Print <span id="count"></span></h2>
       <div id="sheetwrap">
         <div id="sheet">
-          <div id="ph">Apply selections to build your page. Up to seven 4&thinsp;cm&thinsp;×&thinsp;16&thinsp;cm strips fit side by side on one A4 landscape page.</div>
+          <div id="ph">Apply selections to build your page.</div>
         </div>
       </div>
       <div class="row no-print" style="justify-content: center; margin-top: .75rem;">
         <button id="print" disabled>Print</button>
       </div>
-      <p class="hint no-print" style="text-align: center">Each strip is 4 cm × 16 cm — two 4 cm × 8 cm avatars, the bottom one mirrored, so they line up when folded in half. Use the ✕ above a strip to remove it.</p>
+      <p class="hint no-print" style="text-align: center">Each strip is 4 cm × 16 cm — Use the ✕ above a strip to remove it.</p>
     </section>
   </main>
 <script>
