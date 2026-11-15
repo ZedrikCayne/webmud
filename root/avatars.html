@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avatars</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #111318;
+    color: #e8e6e1;
+  }
+  header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #2a2d35;
+  }
+  h1 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+  header p { margin: .3rem 0 0; font-size: .85rem; color: #9a9ca3; max-width: 60ch; }
+  main {
+    display: block;
+    padding: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: #1a1d24;
+    border: 1px solid #2a2d35;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .panel h2 { margin: 0 0 .75rem; font-size: .9rem; font-weight: 600; color: #b9bcc4; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  button, .btn {
+    font: inherit;
+    font-size: .85rem;
+    padding: .5rem .95rem;
+    border-radius: 7px;
+    border: 1px solid #3d5afe;
+    background: #3d5afe;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #5469ff; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .hint { font-size: .75rem; color: #7c7f88; margin: .75rem 0 0; line-height: 1.5; }
+  input[type="file"] { display: none; }
+  #picker {
+    display: none;
+    margin-top: 1rem;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #0c0d10;
+    user-select: none;
+    touch-action: none;
+  }
+  #picker.on { display: block; }
+  #imgwrap { position: relative; width: fit-content; margin: 0 auto; }
+  #source {
+    display: block;
+    max-width: min(520px, 86vw);
+    max-height: 64vh;
+    pointer-events: none;
+  }
+  #crop {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, .95);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55);
+    cursor: move;
+  }
+  #crop .gl { position: absolute; background: rgba(255, 255, 255, .35); pointer-events: none; }
+  #crop .gl.v { top: 0; bottom: 0; width: 1px; }
+  #crop .gl.h { left: 0; right: 0; height: 1px; }
+  .handle {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    background: #fff;
+    border: 1px solid #3d5afe;
+    border-radius: 2px;
+  }
+  .handle.tl { top: -5px; left: -5px; cursor: nwse-resize; }
+  .handle.tr { top: -5px; right: -5px; cursor: nesw-resize; }
+  .handle.bl { bottom: -5px; left: -5px; cursor: nesw-resize; }
+  .handle.br { bottom: -5px; right: -5px; cursor: nwse-resize; }
+  #sheetwrap { overflow-x: auto; }
+  #sheet {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1.8mm;
+    padding-top: 34px;
+    padding-bottom: 10px;
+  }
+  .stripbox { position: relative; width: 4cm; flex: none; }
+  .strip {
+    position: relative;
+    width: 4cm;
+    height: 16cm;
+    background: #fff;
+  }
+  .strip img {
+    display: block;
+    width: 4cm;
+    height: 8cm;
+    object-fit: cover;
+  }
+  .strip .s-bottom { transform: scaleY(-1); }
+  .trash {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #8a3a3a;
+    background: #2a1518;
+    color: #ff8a8a;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .trash:hover { background: #8a3a3a; color: #fff; }
+  .fold {
+    position: absolute;
+    top: 8cm;
+    left: -6px;
+    right: -6px;
+    border-top: 1px dashed #ff5d5d;
+    pointer-events: none;
+  }
+  .fold span {
+    position: absolute;
+    right: 0;
+    top: -1.3em;
+    font-size: .7rem;
+    color: #ff8a8a;
+    background: rgba(0, 0, 0, .45);
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+  #ph {
+    padding: 3rem 1rem;
+    text-align: center;
+    font-size: .78rem;
+    color: #7c7f88;
+  }
+  @page { size: A4 landscape; margin: 3mm; }
+  @media print {
+    body { background: #fff; }
+    .no-print { display: none !important; }
+    main { display: block; padding: 0; max-width: none; }
+    .panel { background: none; border: 0; padding: 0; margin: 0; }
+    #sheetwrap { overflow: visible; }
+    #sheet { padding: 0; }
+    .fold { display: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="no-print">
+    <h1>Avatars</h1>
+    <p>Pick a 1:2 region of an image and print it as a 4 cm × 16 cm strip: two 4 cm × 8 cm avatars stacked with their bottoms meeting in the middle, the bottom one mirrored, so they align when the strip is folded in half.</p>
+    <p>3d printable holder: <a href="public/miniholder.zip">here</a></p>
+  </header>
+  <main>
+    <section class="panel no-print">
+      <h2>1. Pick</h2>
+      <div class="row">
+        <label class="btn" for="file">Import image</label>
+        <input type="file" id="file" accept="image/*">
+        <button id="apply" disabled>Apply selection</button>
+      </div>
+      <div id="picker">
+        <div id="imgwrap">
+          <img id="source" alt="">
+          <div id="crop">
+            <div class="gl v" style="left: 33.333%"></div>
+            <div class="gl v" style="left: 66.666%"></div>
+            <div class="gl h" style="top: 33.333%"></div>
+            <div class="gl h" style="top: 66.666%"></div>
+            <div class="handle tl" data-corner="tl"></div>
+            <div class="handle tr" data-corner="tr"></div>
+            <div class="handle bl" data-corner="bl"></div>
+            <div class="handle br" data-corner="br"></div>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Drag the box to move it, drag a corner to resize — the 1:2 ratio is locked. Selection: <span id="dims">–</span></p>
+    </section>
+    <section class="panel">
+      <h2 class="no-print">2. Print <span id="count"></span></h2>
+      <div id="sheetwrap">
+        <div id="sheet">
+          <div id="ph">Apply selections to build your page. Up to seven 4&thinsp;cm&thinsp;×&thinsp;16&thinsp;cm strips fit side by side on one A4 landscape page.</div>
+        </div>
+      </div>
+      <div class="row no-print" style="justify-content: center; margin-top: .75rem;">
+        <button id="print" disabled>Print</button>
+      </div>
+      <p class="hint no-print" style="text-align: center">Each strip is 4 cm × 16 cm — two 4 cm × 8 cm avatars, the bottom one mirrored, so they line up when folded in half. Use the ✕ above a strip to remove it.</p>
+    </section>
+  </main>
+<script>
+  const RATIO = 2;
+  const MIN = 24;
+  const file = document.getElementById('file');
+  const picker = document.getElementById('picker');
+  const imgwrap = document.getElementById('imgwrap');
+  const source = document.getElementById('source');
+  const crop = document.getElementById('crop');
+  const applyBtn = document.getElementById('apply');
+  const printBtn = document.getElementById('print');
+  const sheet = document.getElementById('sheet');
+  const ph = document.getElementById('ph');
+  const countEl = document.getElementById('count');
+  const dims = document.getElementById('dims');
+
+  let imgW = 0;
+  let imgH = 0;
+  let drag = null;
+  let objectUrl = null;
+  const c = { x: 0, y: 0, w: 0, h: 0 };
+
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+  function render() {
+    crop.style.left = c.x + 'px';
+    crop.style.top = c.y + 'px';
+    crop.style.width = c.w + 'px';
+    crop.style.height = c.h + 'px';
+    dims.textContent = Math.round(c.w) + '×' + Math.round(c.h) + ' px';
+  }
+
+  file.addEventListener('change', () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(f);
+    source.onload = () => {
+      picker.classList.add('on');
+      imgW = source.clientWidth;
+      imgH = source.clientHeight;
+      if (!imgW || !imgH) return;
+      const w = Math.min(imgW, imgH / RATIO);
+      c.w = w;
+      c.h = w * RATIO;
+      c.x = (imgW - c.w) / 2;
+      c.y = (imgH - c.h) / 2;
+      applyBtn.disabled = false;
+      updateCount();
+      render();
+    };
+    source.src = objectUrl;
+  });
+
+  crop.addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('handle')) return;
+    drag = { type: 'move', px: e.clientX, py: e.clientY, x: c.x, y: c.y };
+    crop.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  document.querySelectorAll('.handle').forEach(h => {
+    h.addEventListener('pointerdown', e => {
+      drag = {
+        type: 'resize',
+        corner: h.dataset.corner,
+        px: e.clientX,
+        py: e.clientY,
+        x: c.x,
+        y: c.y,
+        w: c.w,
+        h: c.h
+      };
+      h.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (drag.type === 'move') {
+      c.x = clamp(drag.x + (e.clientX - drag.px), 0, imgW - c.w);
+      c.y = clamp(drag.y + (e.clientY - drag.py), 0, imgH - c.h);
+    } else {
+      const r = imgwrap.getBoundingClientRect();
+      const mx = e.clientX - r.left;
+      const my = e.clientY - r.top;
+      const right = drag.x + drag.w;
+      const bottomY = drag.y + drag.h;
+      const w1 = drag.corner.includes('r') ? mx - drag.x : right - mx;
+      const h1 = drag.corner.includes('b') ? my - drag.y : bottomY - my;
+      let maxW = drag.corner.includes('b') ? (imgH - drag.y) / RATIO : bottomY / RATIO;
+      if (drag.corner.includes('r')) maxW = Math.min(maxW, imgW - drag.x);
+      else maxW = Math.min(maxW, right);
+      const w = clamp(Math.max(w1, h1 / RATIO, MIN), MIN, maxW);
+      c.w = w;
+      c.h = w * RATIO;
+      c.x = drag.corner.includes('r') ? drag.x : right - c.w;
+      c.y = drag.corner.includes('b') ? drag.y : bottomY - c.h;
+    }
+    render();
+  });
+
+  window.addEventListener('pointerup', () => { drag = null; });
+  window.addEventListener('pointercancel', () => { drag = null; });
+
+  window.addEventListener('resize', () => {
+    if (!picker.classList.contains('on') || !imgW || !imgH) return;
+    const nw = source.clientWidth;
+    const nh = source.clientHeight;
+    if (!nw || !nh) return;
+    const fx = nw / imgW;
+    c.x *= fx;
+    c.y *= fx;
+    c.w *= fx;
+    c.h *= fx;
+    c.w = clamp(c.w, MIN, Math.min(nw, nh / RATIO));
+    c.h = c.w * RATIO;
+    c.x = clamp(c.x, 0, nw - c.w);
+    c.y = clamp(c.y, 0, nh - c.h);
+    imgW = nw;
+    imgH = nh;
+    render();
+  });
+
+  const cmToPx = v => Math.round(v / 2.54 * 300);
+
+  applyBtn.addEventListener('click', () => {
+    const nw = source.naturalWidth;
+    const nh = source.naturalHeight;
+    const sx = c.x / imgW * nw;
+    const sy = c.y / imgH * nh;
+    const sw = c.w / imgW * nw;
+    const sh = c.h / imgH * nh;
+    const cv = document.createElement('canvas');
+    cv.width = cmToPx(4);
+    cv.height = cmToPx(8);
+    cv.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    const url = cv.toDataURL('image/png');
+    const box = document.createElement('div');
+    box.className = 'stripbox';
+    const trash = document.createElement('button');
+    trash.className = 'trash no-print';
+    trash.title = 'Remove this strip';
+    trash.textContent = '✕';
+    trash.addEventListener('click', () => {
+      box.remove();
+      updateCount();
+    });
+    const strip = document.createElement('div');
+    strip.className = 'strip';
+    const imgTop = document.createElement('img');
+    imgTop.className = 's-top';
+    imgTop.alt = '';
+    imgTop.src = url;
+    const imgBottom = document.createElement('img');
+    imgBottom.className = 's-bottom';
+    imgBottom.alt = '';
+    imgBottom.src = url;
+    const fold = document.createElement('div');
+    fold.className = 'fold';
+    fold.innerHTML = '<span>fold</span>';
+    strip.append(imgTop, imgBottom, fold);
+    box.append(trash, strip);
+    sheet.appendChild(box);
+    updateCount();
+  });
+
+  function updateCount() {
+    const n = sheet.querySelectorAll('.stripbox').length;
+    ph.style.display = n ? 'none' : 'block';
+    printBtn.disabled = !n;
+    countEl.textContent = n ? ' (' + n + (n > 1 ? ' strips' : ' strip') + ')' : '';
+  }
+
+  printBtn.addEventListener('click', () => window.print());
+</script>
+</body>
+</html>

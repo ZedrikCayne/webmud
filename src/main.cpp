@@ -152,6 +152,7 @@ void hupOnMainThread() {
     CS_LOG_TRACE("HUP");
     GotHup = false;
 }
+static const struct CS_String avatars = CS_STRING("/avatars.html");
 static const struct CS_String logo = CS_STRING("/logo.html");
 static const struct CS_String tos = CS_STRING("/terms_of_service.html");
 static const struct CS_String privacy = CS_STRING("/privacy_policy.html");
@@ -162,6 +163,7 @@ static const struct CS_String publicRoute = CS_STRING("/public");
 static const struct CS_String gfilePrefix = CS_STRING("/googlee9");
 static const struct CS_String ws = CS_STRING("/ws");
 struct CS_Route serverRoutes[] = {
+    { CS_HTTP_METHOD_GET,  CS_ROUTE_TYPE_EXACT,    &avatars, CS_serverFileServer},
     { CS_HTTP_METHOD_GET,  CS_ROUTE_TYPE_EXACT,    &logo, CS_serverFileServer},
     { CS_HTTP_METHOD_GET,  CS_ROUTE_TYPE_EXACT,    &tos, CS_serverFileServer},
     { CS_HTTP_METHOD_GET,  CS_ROUTE_TYPE_EXACT,    &privacy, CS_serverFileServer},
